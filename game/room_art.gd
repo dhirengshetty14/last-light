@@ -164,7 +164,12 @@ func build(arena: bool = false) -> void:
 	sun.light_angular_distance = .8
 	sun.shadow_enabled = true
 	sun.shadow_blur = 1.4
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	# Two shadow cascades in a browser, where each one costs a full extra pass; four elsewhere.
+	sun.directional_shadow_mode = (
+		DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		if OS.has_feature("web")
+		else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	)
 	sun.directional_shadow_max_distance = 48
 	# The sun is behind the far rail, so everyone would face us in shadow. A strong, soft light
 	# from the camera side shows their faces, the way a film crew lights a sunset scene.

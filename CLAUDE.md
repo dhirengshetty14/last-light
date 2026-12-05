@@ -122,6 +122,25 @@ The intro is comic pages that Escape skips. Then come *How to play* and *Choose 
 If `exports/Last Light.app` exists (it is gitignored), the Mac launcher runs that packaged build
 instead of the source. That build is stale, so delete it or run from source.
 
+### Browser (the live link)
+
+The live link, https://dhirengshetty14.github.io/last-light/, is the `Web` export preset
+(single-threaded, Compatibility renderer) served from the `gh-pages` branch. It runs the game only:
+no live report, BAND, Runware or Gemini.
+
+- Export with `godot --headless --path . --export-release "Web" exports/web/index.html`.
+- Before publishing, check that `index.pck` holds no local paths or keys.
+- Publish by putting `exports/web/` (without its `*.import` files), `.nojekyll` and the existing
+  `title.jpg` in a fresh `gh-pages` commit and force-pushing it.
+- **The audio buses are defined in `default_bus_layout.tres`.** Never create buses at runtime. In a
+  browser that loops the Web Audio graph back on itself, and the browser then plays nothing.
+- Settings that apply only in a browser:
+  - Master is 4 dB lower, because a browser has no limiter and loud moments crackled.
+  - The `.web` overrides in `project.godot` turn off MSAA and use smaller, softer shadows.
+  - The sun uses two shadow cascades instead of four.
+
+  Together these took the browser from about 28 to 60 frames a second.
+
 ### Docker (headless: tests, evaluations, Gemini host)
 
 A container has no display or GPU, so Docker is for everything except playing.

@@ -411,30 +411,91 @@ func show_promises(sim) -> void:
 		promises.text = words
 
 
+## What each robot based its choice on, in words a player reads at a glance.
+const WHY = {
+	"weighed past outcomes": "chose from its own record",
+	"exploring": "trying something new, to learn",
+	"only legal tactic": "only one move possible here",
+	"starting preference": "no record here yet, so it goes with its instinct",
+	"Gemini playbook": "took Gemini's advice",
+	"own record outweighed Gemini": "its own record beat Gemini's advice",
+	"adjusted after failed plays": "changed after failed plays",
+	"learned from being robbed": "learned from being robbed",
+	"a crewmate's tip": "following a teammate's tip",
+	"a BAND message": "following a message from BAND",
+	"broken deal": "reacting to a broken deal"
+}
+
+
+## The robot's job right now, named as the live robot report names its seven tasks. Between two
+## decisions, its usual aim.
+static func job(sim, actor) -> String:
+	var now: Dictionary = sim.pending[actor.role]
+	var phase := str(now.get("phase", ""))
+	var move := str(now.get("choice", ""))
+	var pressed := str(now.get("heat", "free")) in ["hot", "warm"]
+	match phase:
+		"carry":
+			if move == "finish":
+				return "Finish at the ring"
+			if move == "pass":
+				return "Complete a pass"
+			return "Keep the star under pressure" if pressed else "Carry the star forward"
+		"defend":
+			return "Win the star back"
+		"support":
+			return "Get open for a teammate"
+		"loose":
+			return "Reach a loose star first"
+	return actor.GOALS[actor.role - 2]
+
+
+## 1224 -> "1,224".
+static func grouped(n: int) -> String:
+	var digits := str(absi(n))
+	var out := ""
+	while digits.length() > 3:
+		out = "," + digits.right(3) + out
+		digits = digits.left(digits.length() - 3)
+	return ("-" if n < 0 else "") + digits + out
+
+
+## Robots count what they have seen; "1 shots" reads better as "1 shot".
+static func tidy(text: String) -> String:
+	var one := RegEx.create_from_string("\\b1 (shot|pass)(es|s)\\b")
+	return one.sub(text, "1 $1", true)
+
+
 func show_plans(sim) -> void:
 	var lines: Array[String] = ["ROBOT NOTEBOOKS"]
 	for actor in sim.agents:
 		var a: Array = actor.scouting[0]
 		var b: Array = actor.scouting[1]
-		lines.append("\n%s   ·   %s" % [sim.NAMES[actor.role], actor.GOALS[actor.role - 2]])
+		lines.append("\n%s   ·   %s" % [sim.NAMES[actor.role], job(sim, actor)])
 		if actor.model_status != "Local policy":
 			lines.append(actor.model_status)
 		if sim.bruin_analyst:
 			var note: String = actor.analyst_note(sim.tick)
 			if note != "":
 				lines.append(note)
-		lines.append(actor.last_plan if actor.last_plan != "" else "Watching the opening play.")
+		lines.append(tidy(actor.last_plan) if actor.last_plan != "" else "Watching the opening play.")
 		if actor.plan_basis != "":
-			lines.append(
-				(
-					"%s   ·   %d earlier attempts"
-					% [actor.plan_basis.capitalize(), actor.prior_attempts]
-				)
-			)
+			var why: String = WHY.get(actor.plan_basis, actor.plan_basis)
+			why = why[0].to_upper() + why.substr(1)
+			if actor.prior_attempts > 0:
+				why += "   ·   %s earlier %s in this spot" % [
+					grouped(actor.prior_attempts), "try" if actor.prior_attempts == 1 else "tries"
+				]
+			lines.append(why)
 		lines.append(
 			(
-				"Passes seen   Nell %d / Rafi %d     ·     %d decisions graded"
-				% [a[1], b[1], actor.decisions_graded]
+				"Passes seen   Nell %d · Rafi %d     ·     %s %s scored"
+				% [
+					a[1],
+					b[1],
+					grouped(actor.decisions_graded),
+					"move" if actor.decisions_graded == 1 else "moves"
+				]
 			)
 		)
 		if sim.wary_robots:

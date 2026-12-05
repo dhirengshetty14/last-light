@@ -26,6 +26,9 @@ anti_aliasing/quality/use_debanding=true
 textures/default_filters/anisotropic_filtering_level=4
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+anti_aliasing/quality/msaa_3d.web=0
+lights_and_shadows/directional_shadow/size.web=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.web=1
 environment/defaults/default_clear_color=Color(0.025,0.042,0.062,1)
 
 [physics]

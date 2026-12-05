@@ -1291,6 +1291,8 @@ func next_line() -> void:
 
 ## Music on its own bus and everything else on another, so each can be switched off alone.
 func audio_buses() -> void:
+	# Music and Sound come from default_bus_layout.tres. Buses added here at runtime leave a browser
+	# silent (its audio graph loops Master back into them), so this is only a fallback.
 	for called in ["Music", "Sound"]:
 		if AudioServer.get_bus_index(called) < 0:
 			AudioServer.add_bus()
@@ -1300,6 +1302,10 @@ func audio_buses() -> void:
 	music.bus = "Music"
 	for player in [ambience, voice, effects] + sfx_pool:
 		player.bus = "Sound"
+	if OS.has_feature("web"):
+		# A browser adds every sound together with no limiter, so loud moments (the countdown over the
+		# crowd, music and voices) would crackle. Four decibels down keeps them under full scale.
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Master"), -4.)
 	if not test_session and not capture_session:
 		var saved := ConfigFile.new()
 		if saved.load(AUDIO_SETTINGS) == OK:
